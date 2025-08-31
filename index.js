@@ -1,6 +1,6 @@
 // === Constants ===
 const BASE = "https://fsa-crud-2aa9294fe819.herokuapp.com/api";
-const COHORT = ""; // Make sure to change this!
+const COHORT = "/6899";
 const API = BASE + COHORT;
 
 // === State ===
@@ -105,6 +105,9 @@ function SelectedParty() {
   `;
   $party.querySelector("GuestList").replaceWith(GuestList());
 
+  const $deleteButton = renderDeletePartyButton(selectedParty);
+  $party.appendChild($deleteButton);
+
   return $party;
 }
 
@@ -134,9 +137,10 @@ function render() {
   $app.innerHTML = `
     <h1>Party Planner</h1>
     <main>
-      <section>
+      <section id="upcoming-parties">
         <h2>Upcoming Parties</h2>
         <PartyList></PartyList>
+        <div id="new-party-form"></div>
       </section>
       <section id="selected">
         <h2>Party Details</h2>
@@ -144,15 +148,93 @@ function render() {
       </section>
     </main>
   `;
-
+  $app.querySelector("#new-party-form").appendChild(renderNewPartyForm());
   $app.querySelector("PartyList").replaceWith(PartyList());
   $app.querySelector("SelectedParty").replaceWith(SelectedParty());
+}
+
+async function createParty(party) {
+  try {
+    const response = await fetch(API + "/events", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(party),
+    });
+
+    render();
+  } catch (e) {
+    console.warn("Failed to create new party");
+
+    throw e;
+  }
+}
+
+function renderNewPartyForm() {
+  const $form = document.createElement("form");
+  $form.innerHTML = `
+    <h2> Create New Party </h2>
+    <label> Name:
+      <input name="name" required />
+    </label>
+    <label> Description:
+      <input name="description" required />
+    </label>
+    <label> Date:
+      <input type='date' name='date' required />
+    </label>
+    <label> Location:
+      <input name="location" required />
+    </label>
+    <button type="submit"> Add Party </button>
+  `;
+
+  $form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formData = new FormData($form);
+    const party = {
+      name: formData.get("name"),
+      description: formData.get("description"),
+      date: new Date(formData.get("date")).toISOString(),
+      location: formData.get("location"),
+    };
+    await createParty(party);
+    $form.reset();
+  });
+
+  return $form;
+}
+
+async function deleteParty(party) {
+  try {
+    const response = await fetch(API + "/events/" + party, {
+      method: "DELETE",
+    });
+  } catch (e) {
+    console.warn("Failed to delete party");
+    throw e;
+  }
+}
+
+function renderDeletePartyButton(party) {
+  const $button = document.createElement("button");
+  $button.textContent = "Delete Party";
+  $button.addEventListener("click", async () => {
+    await deleteParty(party.id);
+    if (selectedParty === party) {
+    }
+    await getParties();
+    render();
+  });
+  return $button;
 }
 
 async function init() {
   await getParties();
   await getRsvps();
   await getGuests();
+  await createParty();
   render();
 }
 

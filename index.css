@@ -1,6 +1,7 @@
 body {
   margin: 0;
   padding: 0 1rem;
+  background-color: bisque;
 }
 
 h1 {
@@ -48,6 +49,8 @@ form {
   display: grid;
   gap: 1ch;
   padding: 0 1rem;
+  width: 300px;
+  display: grid;
 }
 
 label {
